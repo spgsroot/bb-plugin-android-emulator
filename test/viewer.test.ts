@@ -20,18 +20,31 @@ test('special keys map to Android keycodes with meta state', () => {
   assert.deepEqual(key('Delete', { ctrlKey: true }), { t: 'code', code: 112, meta: 0x1000 });
 });
 
-test('Ctrl shortcuts reach Android except Ctrl+V, which the browser paste event handles', () => {
+test('Ctrl and Cmd shortcuts reach Android except V, which the browser paste event handles', () => {
   assert.deepEqual(key('a', { ctrlKey: true }), { t: 'code', code: 29, meta: 0x1000 });
+  assert.deepEqual(key('a', { metaKey: true }), { t: 'code', code: 29, meta: 0x1000 });
   assert.deepEqual(key('C', { ctrlKey: true, shiftKey: true }), { t: 'code', code: 31, meta: 0x1000 });
+  assert.deepEqual(key('c', { metaKey: true }), { t: 'code', code: 31, meta: 0x1000 });
   assert.deepEqual(key('z', { ctrlKey: true }), { t: 'code', code: 54, meta: 0x1000 });
   assert.equal(key('v', { ctrlKey: true }), null);
+  assert.equal(key('v', { metaKey: true }), null);
   assert.equal(key('r', { ctrlKey: true }), null);
+  assert.equal(key('r', { metaKey: true }), null);
+});
+
+test('Alt navigation shortcuts map to Android controls', () => {
+  assert.deepEqual(key('ArrowLeft', { altKey: true }), { t: 'key', key: 'back' });
+  assert.deepEqual(key('h', { altKey: true }), { t: 'key', key: 'home' });
+  assert.deepEqual(key('b', { altKey: true }), { t: 'key', key: 'back' });
+  assert.deepEqual(key('r', { altKey: true }), { t: 'key', key: 'recent' });
+  assert.deepEqual(key('o', { altKey: true }), { t: 'rotate' });
+  assert.deepEqual(key('n', { altKey: true }), { t: 'notifications' });
 });
 
 test('keys left to the browser', () => {
   assert.equal(key('Shift'), null);
   assert.equal(key('F5'), null);
-  assert.equal(key('a', { metaKey: true }), null);
+  assert.equal(key('w', { metaKey: true }), null);
   assert.equal(key('a', { isComposing: true }), null);
 });
 

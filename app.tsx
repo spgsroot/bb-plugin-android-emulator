@@ -4,7 +4,6 @@ import {
   useRpc,
   experimental_copyToClipboard,
   experimental_saveFile,
-  experimental_Icon as Icon,
   experimental_useTabVisible,
   experimental_THREAD_ACTION_GROUPS,
 } from '@get-bb/plugin-sdk/app';
@@ -15,12 +14,40 @@ import { keyMessage, textMessage } from './viewer/keys';
 import { parsePacket, VideoPlayer } from './viewer/video';
 import { styles } from './viewer/styles';
 
-type Rpc = ReturnType<typeof useRpc<typeof rpcContract>>;
 type Host = { id: string; name: string; online: boolean };
 type Link = 'idle' | 'connecting' | 'live' | 'lost';
 type Popover = 'host' | 'device' | 'launch' | 'input' | 'more' | 'clipboard' | 'stop' | null;
 
 const RECONNECT_MS = [1000, 2000, 5000, 10000];
+
+const ICONS = {
+  laptop: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10H4V6z M2 20h20',
+  smartphone: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M12 17h.01',
+  chevronDown: 'M6 9l6 6 6-6',
+  chevronRight: 'M9 6l6 6-6 6',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4V8z M12 10.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6z',
+  rotate: 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5',
+  keyboard: 'M3 6h18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8',
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
+  back: 'M15 18l-6-6 6-6',
+  home: 'M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14z',
+  recent: 'M6 6h12v12H6z',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9 M13.73 21a2 2 0 0 1-3.46 0',
+  volDown: 'M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07',
+  volUp: 'M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14',
+  power: 'M12 2v10 M18.36 6.64a9 9 0 1 1-12.73 0',
+  check: 'M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4L12 14.01l-3-3',
+  fail: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z M15 9l-6 6 M9 9l6 6',
+} as const;
+type IconName = keyof typeof ICONS;
+
+function Glyph({ name }: { name: IconName }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
 
 function Emulator({ visible = true }: { visible?: boolean }) {
   const rpc = useRpc<typeof rpcContract>();
@@ -43,13 +70,29 @@ function Emulator({ visible = true }: { visible?: boolean }) {
   const [text, setText] = useState('');
   const [tick, setTick] = useState(0);
   const failures = useRef(0);
+  const dragging = useRef(false);
+  const statusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const canvas = useRef<HTMLCanvasElement>(null);
   const socket = useRef<WebSocket | null>(null);
+
+  const setPersistentStatus = useCallback((message: string) => {
+    clearTimeout(statusTimer.current);
+    setStatus(message);
+  }, []);
+
+  const flashStatus = useCallback((message: string) => {
+    clearTimeout(statusTimer.current);
+    setStatus(message);
+    statusTimer.current = setTimeout(() => setStatus(current => (current === message ? '' : current)), 2500);
+  }, []);
+
+  useEffect(() => () => clearTimeout(statusTimer.current), []);
+
   const describe = useCallback((error: unknown) => {
     const { key, detail } = hostError(String((error as Error)?.message ?? ''));
     return detail ? `${t(key)} ${detail}` : t(key);
   }, [t]);
-  const report = useCallback((error: unknown) => setStatus(describe(error)), [describe]);
+  const report = useCallback((error: unknown) => setPersistentStatus(describe(error)), [describe, setPersistentStatus]);
   // Why the host state cannot load (e.g. the host is offline); cleared by the next successful refresh.
   const [hostIssue, setHostIssue] = useState('');
 
@@ -106,10 +149,10 @@ function Emulator({ visible = true }: { visible?: boolean }) {
   useEffect(() => {
     const target = canvas.current;
     // No running device or hidden side tab: pause streaming and drop stale link errors.
-    if (!visible || !hostId || !serial || !target) { setLink('idle'); setStatus(''); return; }
-    if (typeof VideoDecoder === 'undefined') { setStatus(t('noWebCodecs')); return; }
+    if (!visible || !hostId || !serial || !target) { setLink('idle'); setPersistentStatus(''); return; }
+    if (typeof VideoDecoder === 'undefined') { setPersistentStatus(t('noWebCodecs')); return; }
     let live = true, retry: ReturnType<typeof setTimeout> | undefined;
-    const player = new VideoPlayer(target, () => { if (live) socket.current?.close(); }, () => { if (live) { failures.current = 0; setLink('live'); setSeen(true); setStatus(''); } });
+    const player = new VideoPlayer(target, () => { if (live) socket.current?.close(); }, () => { if (live) { failures.current = 0; setLink('live'); setSeen(true); setPersistentStatus(''); } });
     setLink('connecting');
     void (async () => {
       try {
@@ -122,12 +165,12 @@ function Emulator({ visible = true }: { visible?: boolean }) {
           if (typeof event.data !== 'string') { player.push(parsePacket(event.data)); return; }
           const message = JSON.parse(event.data);
           if (message.t === 'clipboard' && typeof message.text === 'string') setDeviceClipboard(message.text);
-          else if (message.t === 'error') setStatus(t('commandFailed'));
+          else if (message.t === 'error') flashStatus(t('commandFailed'));
         };
         ws.onclose = () => {
           if (!live) return;
           setLink('lost');
-          setStatus(t(player.frames ? 'disconnected' : transport === 'network' ? 'networkBlocked' : 'bbBlocked'));
+          setPersistentStatus(t(player.frames ? 'disconnected' : transport === 'network' ? 'networkBlocked' : 'bbBlocked'));
           retry = setTimeout(() => setTick(value => value + 1), RECONNECT_MS[Math.min(failures.current++, RECONNECT_MS.length - 1)]);
         };
       } catch (error) {
@@ -137,7 +180,7 @@ function Emulator({ visible = true }: { visible?: boolean }) {
       }
     })();
     return () => { live = false; clearTimeout(retry); socket.current?.close(); socket.current = null; player.close(); };
-  }, [rpc, hostId, serial, tick, transport, t, report, visible]);
+  }, [rpc, hostId, serial, tick, transport, t, report, visible, setPersistentStatus, flashStatus]);
 
   const send = useCallback((message: ViewerMessage | null) => {
     if (message && socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(message));
@@ -146,12 +189,38 @@ function Emulator({ visible = true }: { visible?: boolean }) {
   const point = (event: { clientX: number; clientY: number }) => {
     const target = canvas.current!;
     const rect = target.getBoundingClientRect();
-    return { x: Math.round((event.clientX - rect.left) / rect.width * target.width), y: Math.round((event.clientY - rect.top) / rect.height * target.height), w: target.width, h: target.height };
+    const rawX = Math.round((event.clientX - rect.left) / rect.width * target.width);
+    const rawY = Math.round((event.clientY - rect.top) / rect.height * target.height);
+    return {
+      x: Math.max(0, Math.min(target.width - 1, rawX)),
+      y: Math.max(0, Math.min(target.height - 1, rawY)),
+      w: target.width,
+      h: target.height,
+    };
   };
-  const touch = (action: 0 | 1 | 2) => (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!canvas.current?.width || (action === 2 && !event.buttons)) return;
-    if (action === 0) { event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus(); }
-    send({ t: 'touch', action, ...point(event) });
+
+  const onPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!canvas.current?.width) return;
+    event.currentTarget.focus();
+    // Right-click = Back, middle-click = Home (standard scrcpy controls).
+    if (event.button === 2) { event.preventDefault(); send({ t: 'key', key: 'back' }); return; }
+    if (event.button === 1) { event.preventDefault(); send({ t: 'key', key: 'home' }); return; }
+    if (event.button !== 0) return;
+    dragging.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    send({ t: 'touch', action: 0, ...point(event) });
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!dragging.current || !canvas.current?.width) return;
+    send({ t: 'touch', action: 2, ...point(event) });
+  };
+
+  const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!dragging.current || !canvas.current?.width) return;
+    dragging.current = false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    send({ t: 'touch', action: 1, ...point(event) });
   };
 
   useEffect(() => {
@@ -199,7 +268,7 @@ function Emulator({ visible = true }: { visible?: boolean }) {
   async function action(work: () => Promise<unknown>, done?: string) {
     setBusy(true);
     setPopover(null);
-    try { await work(); if (done) setStatus(t(done)); }
+    try { await work(); if (done) flashStatus(t(done)); }
     catch (error) { report(error); }
     finally { setBusy(false); await poll(); }
   }
@@ -221,19 +290,20 @@ function Emulator({ visible = true }: { visible?: boolean }) {
     send({ t: 'paste', text });
     setText('');
     setPopover(null);
-    setStatus(t('sent'));
+    flashStatus(t('sent'));
     canvas.current?.focus();
   }
 
   async function screenshot() {
     const target = canvas.current;
     const blob = target && await new Promise<Blob | null>(resolve => target.toBlob(resolve, 'image/png'));
-    if (!blob) { setStatus(t('waitImage')); return; }
-    await experimental_saveFile({ fileName: `${serial}-${new Date().toISOString().replaceAll(':', '-')}.png`, blob });
+    if (!blob) { flashStatus(t('waitImage')); return; }
+    const saved = await experimental_saveFile({ fileName: `${serial}-${new Date().toISOString().replaceAll(':', '-')}.png`, blob });
+    if (saved === 'started') flashStatus(t('screenshotSaved'));
   }
 
   async function copyClipboard() {
-    setStatus(t((await experimental_copyToClipboard({ text: deviceClipboard })) ? 'copied' : 'copyManual'));
+    flashStatus(t((await experimental_copyToClipboard({ text: deviceClipboard })) ? 'copied' : 'copyManual'));
   }
 
   const host = hosts.find(item => item.id === hostId);
@@ -242,39 +312,44 @@ function Emulator({ visible = true }: { visible?: boolean }) {
   // AVDs that are not running yet; starting a running one fails with alreadyRunning.
   const idleAvds = state?.avds.filter(name => name !== launching && !state.devices.some(item => item.avd === name)) ?? [];
   const launchItems = idleAvds.map(name => (
-    <button key={name} disabled={busy} onClick={() => void startAvd(name)}>{t('launchNamed', { name })}</button>
+    <button key={name} type="button" disabled={busy} onClick={() => void startAvd(name)}>{t('launchNamed', { name })}</button>
   ));
   const toggle = (name: Exclude<Popover, null>) => setPopover(current => (current === name ? null : name));
   const ready = Boolean(serial);
-  const booting = Boolean(launching) || Boolean(state?.devices.some(device => device.serial.startsWith('emulator-') && device.state !== 'device'));
+  const live = link === 'live';
+  const showHostChip = !hostId || hosts.length > 1;
+  const booting = Boolean(launching) || Boolean(state?.devices.some(item => item.serial.startsWith('emulator-') && item.state !== 'device'));
 
   return (
     <div className="bbae" onPointerDown={event => { if (!(event.target as Element).closest('.bbae-header')) setPopover(null); }}>
       <style>{styles}</style>
       <header className="bbae-header">
-        <button className="bbae-chip" aria-expanded={popover === 'host'} onClick={() => toggle('host')} title={t('chooseHost')}>
-          <Icon name="Laptop" aria-hidden />
-          <span className="bbae-name">{host?.name ?? t('chooseHost')}</span>
-        </button>
+        {showHostChip && (
+          <button type="button" className="bbae-chip" aria-expanded={popover === 'host'} onClick={() => toggle('host')} title={t('chooseHost')}>
+            <Glyph name="laptop" />
+            <span className="bbae-name">{host?.name ?? t('chooseHost')}</span>
+          </button>
+        )}
         {hostId && (
-          <button className="bbae-chip" aria-expanded={popover === 'device' || popover === 'launch'} onClick={() => setPopover(current => (current === 'device' || current === 'launch' ? null : 'device'))} aria-label={device ? t('deviceNamed', { name: device.avd ?? device.serial }) : t('chooseDevice')}>
-            <span className={`bbae-dot ${link === 'live' ? 'online' : ''}`} />
+          <button type="button" className="bbae-chip" aria-expanded={popover === 'device' || popover === 'launch'}
+            onClick={() => setPopover(current => (current === 'device' || current === 'launch' ? null : 'device'))}
+            aria-label={device ? t('deviceNamed', { name: device.avd ?? device.serial }) : t('chooseDevice')}>
+            <span className={`bbae-dot ${live ? 'online' : ''}`} />
             <span className="bbae-name">{device ? device.avd ?? device.serial : t('none')}</span>
-            <Icon name="ChevronDown" aria-hidden />
+            <Glyph name="chevronDown" />
           </button>
         )}
         <span className="bbae-spacer" />
         {ready && <>
-          <IconButton icon="android-emulator/camera" label={t('screenshot')} onClick={() => void screenshot()} />
-          <IconButton icon="RotateCcw" label={t('rotate')} onClick={() => send({ t: 'rotate' })} />
-          <IconButton icon="Keyboard" label={t('input')} expanded={popover === 'input'} onClick={() => toggle('input')} />
+          <IconButton icon="camera" label={t('screenshot')} disabled={!seen} onClick={() => void screenshot()} />
+          <IconButton icon="keyboard" label={t('input')} expanded={popover === 'input'} onClick={() => toggle('input')} />
         </>}
-        {hostId && <IconButton icon="MoreHorizontal" label={t('more')} expanded={popover === 'more' || popover === 'clipboard' || popover === 'stop'} onClick={() => toggle('more')} />}
+        {hostId && <IconButton icon="more" label={t('more')} expanded={popover === 'more' || popover === 'clipboard' || popover === 'stop'} onClick={() => toggle('more')} />}
 
         {popover === 'host' && (
           <section className="bbae-popover bbae-menu bbae-left" aria-label={t('chooseHost')}>
             {hosts.map(item => (
-              <button key={item.id} disabled={!item.online} aria-current={item.id === hostId} onClick={() => void chooseHost(item.id)}>
+              <button key={item.id} type="button" disabled={!item.online} aria-current={item.id === hostId} onClick={() => void chooseHost(item.id)}>
                 <span className={`bbae-dot ${item.online ? 'online' : ''}`} />{item.name}{!item.online && <span className="bbae-hint">{t('offline')}</span>}
               </button>
             ))}
@@ -285,15 +360,15 @@ function Emulator({ visible = true }: { visible?: boolean }) {
             {state.devices.length === 0 ? launchItems : <>
               <p className="bbae-label bbae-menu-title">{t('running')}</p>
               {state.devices.map(item => (
-                <button key={item.serial} disabled={item.state !== 'device'} aria-current={item.serial === serial}
+                <button key={item.serial} type="button" disabled={item.state !== 'device'} aria-current={item.serial === serial}
                   onClick={() => { setSerial(item.serial); setPopover(null); }}>
                   <span className={`bbae-dot ${item.state === 'device' ? 'online' : ''}`} />{item.avd ?? item.serial}
                   <span className="bbae-hint">{item.state === 'device' ? item.serial : item.state}</span>
                 </button>
               ))}
               {idleAvds.length > 0 && <div className="bbae-submenu" onMouseEnter={() => setPopover('launch')} onMouseLeave={() => setPopover('device')}>
-                <button aria-expanded={popover === 'launch'} onClick={() => toggle('launch')}>
-                  {t('launch')}<span className="bbae-spacer" /><Icon name="ChevronRight" aria-hidden />
+                <button type="button" aria-expanded={popover === 'launch'} onClick={() => toggle('launch')}>
+                  {t('launch')}<span className="bbae-spacer" /><Glyph name="chevronRight" />
                 </button>
                 {popover === 'launch' && <div className="bbae-popover bbae-menu">{launchItems}</div>}
               </div>}
@@ -310,25 +385,26 @@ function Emulator({ visible = true }: { visible?: boolean }) {
               <div className="bbae-row">
                 <span className="bbae-hint">{t('shortcut')}</span><span className="bbae-spacer" />
                 <button type="button" onClick={() => setPopover(null)}>{t('cancel')}</button>
-                <button className="bbae-primary" type="submit" disabled={!text || link !== 'live'}>{t('send')}</button>
+                <button className="bbae-primary" type="submit" disabled={!text || !live}>{t('send')}</button>
               </div>
             </form>
           </section>
         )}
         {popover === 'more' && (
           <div className="bbae-popover bbae-menu">
-            <button onClick={() => { setPopover(null); void poll(); }}>{t('refresh')}</button>
-            <button disabled={!ready} onClick={() => { setPopover(null); failures.current = 0; setTick(value => value + 1); }}>{t('reconnect')}</button>
-            <button disabled={!ready} onClick={() => setPopover('clipboard')}>{t('clipboard')}</button>
-            <button disabled={!serial?.startsWith('emulator-') || busy} onClick={() => setPopover('stop')}>{t('stop')}</button>
+            <button type="button" onClick={() => { setPopover(null); void poll(); }}>{t('refresh')}</button>
+            <button type="button" disabled={!ready} onClick={() => { setPopover(null); failures.current = 0; setTick(value => value + 1); }}>{t('reconnect')}</button>
+            <button type="button" disabled={!ready} onClick={() => setPopover('clipboard')}>{t('clipboard')}</button>
+            {hosts.length > 1 && <button type="button" onClick={() => setPopover('host')}>{t('chooseHost')}</button>}
+            <button type="button" disabled={!serial?.startsWith('emulator-') || busy} onClick={() => setPopover('stop')}>{t('stop')}</button>
           </div>
         )}
         {popover === 'stop' && (
           <section className="bbae-popover" role="alertdialog" aria-label={t('stop')} aria-describedby="bbae-stop-text">
             <p id="bbae-stop-text" className="bbae-confirm">{t('stopConfirm', { name: device?.avd ?? serial ?? '' })}</p>
             <div className="bbae-row"><span className="bbae-spacer" />
-              <button autoFocus onClick={() => setPopover(null)}>{t('cancel')}</button>
-              <button className="bbae-primary bbae-danger" disabled={busy} onClick={stopDevice}>{t('stop')}</button>
+              <button type="button" autoFocus onClick={() => setPopover(null)}>{t('cancel')}</button>
+              <button type="button" className="bbae-primary bbae-danger" disabled={busy} onClick={stopDevice}>{t('stop')}</button>
             </div>
           </section>
         )}
@@ -338,18 +414,28 @@ function Emulator({ visible = true }: { visible?: boolean }) {
             <p className="bbae-hint">{t('clipboardHelp')}</p>
             <textarea id="bbae-clipboard" rows={4} readOnly value={deviceClipboard} />
             <div className="bbae-row"><span className="bbae-spacer" />
-              <button className="bbae-primary" disabled={!deviceClipboard} onClick={() => void copyClipboard()}>{t('copy')}</button>
+              <button type="button" className="bbae-primary" disabled={!deviceClipboard} onClick={() => void copyClipboard()}>{t('copy')}</button>
             </div>
           </section>
         )}
       </header>
 
       <main className="bbae-stage">
-        <canvas ref={canvas} tabIndex={0} hidden={!ready || !seen} aria-label={t('screen')} className="bbae-screen"
-          onPointerDown={touch(0)} onPointerMove={touch(2)} onPointerUp={touch(1)} onPointerCancel={touch(1)} />
+        <canvas
+          ref={canvas}
+          tabIndex={0}
+          hidden={!ready || !seen}
+          aria-label={t('screen')}
+          className="bbae-screen"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onContextMenu={event => event.preventDefault()}
+        />
         {!ready && <Empty busy={booting}>
           {!hostId ? <><h1>{t('chooseHost')}</h1><p>{t('chooseHostBody')}</p>
-            <button className="bbae-primary" onClick={() => toggle('host')}>{t('chooseHost')}</button></>
+            <button type="button" className="bbae-primary" onClick={() => toggle('host')}>{t('chooseHost')}</button></>
           : !state ? <p>{hostIssue || t('connecting')}</p>
           : failed.length > 0 ? <Checks state={state} t={t} />
           : booting ? <><h1>{t('starting')}</h1><p>{t('emptyBody')}</p></>
@@ -360,28 +446,54 @@ function Emulator({ visible = true }: { visible?: boolean }) {
       </main>
       {(state && hostIssue || status) && <p className="bbae-status" role="status" aria-live="polite">{state && hostIssue || status}</p>}
       {ready && (
-        <nav className="bbae-nav" aria-label={t('nav')}>
-          <div>
-            <IconButton icon="android-emulator/back" label={t('back')} onClick={() => send({ t: 'key', key: 'back' })} />
-            <IconButton icon="Circle" label={t('home')} onClick={() => send({ t: 'key', key: 'home' })} />
-            <IconButton icon="Square" label={t('recent')} onClick={() => send({ t: 'key', key: 'recent' })} />
+        <div className="bbae-dock">
+          <div className="bbae-tools" role="toolbar" aria-label={t('nav')}>
+            <ControlButton icon="rotate" label={`${t('rotate')} (Alt+O)`} disabled={!live} onClick={() => send({ t: 'rotate' })} />
+            <ControlButton icon="bell" label={`${t('notifications')} (Alt+N)`} disabled={!live} onClick={() => send({ t: 'notifications' })} />
+            <ControlButton icon="volDown" label={t('volDown')} disabled={!live} onClick={() => send({ t: 'key', key: 'volDown' })} />
+            <ControlButton icon="volUp" label={t('volUp')} disabled={!live} onClick={() => send({ t: 'key', key: 'volUp' })} />
+            <ControlButton icon="power" label={t('power')} disabled={!live} onClick={() => send({ t: 'key', key: 'power' })} />
           </div>
-        </nav>
+          <nav className="bbae-nav" aria-label={t('nav')}>
+            <div>
+              <ControlButton icon="back" label={`${t('back')} (Right-click / Alt+←)`} disabled={!live} onClick={() => send({ t: 'key', key: 'back' })} />
+              <ControlButton icon="home" label={`${t('home')} (Middle-click / Alt+H)`} disabled={!live} onClick={() => send({ t: 'key', key: 'home' })} />
+              <ControlButton icon="recent" label={`${t('recent')} (Alt+R)`} disabled={!live} onClick={() => send({ t: 'key', key: 'recent' })} />
+            </div>
+          </nav>
+        </div>
       )}
     </div>
   );
 }
 
-function IconButton(props: { icon: string; label: string; onClick: () => void; expanded?: boolean }) {
+function IconButton(props: { icon: IconName; label: string; onClick: () => void; expanded?: boolean; disabled?: boolean }) {
   return (
-    <button className="bbae-icon" aria-label={props.label} title={props.label} aria-expanded={props.expanded} onClick={props.onClick}>
-      <Icon name={props.icon} aria-hidden />
+    <button type="button" className="bbae-icon" aria-label={props.label} title={props.label} aria-expanded={props.expanded} disabled={props.disabled} onClick={props.onClick}>
+      <Glyph name={props.icon} />
+    </button>
+  );
+}
+
+/** Emulator control button that preserves keyboard focus on the device screen when clicked. */
+function ControlButton(props: { icon: IconName; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      className="bbae-icon"
+      aria-label={props.label}
+      title={props.label}
+      disabled={props.disabled}
+      onPointerDown={event => event.preventDefault()}
+      onClick={props.onClick}
+    >
+      <Glyph name={props.icon} />
     </button>
   );
 }
 
 function Empty({ children, busy = false }: { children: ReactNode; busy?: boolean }) {
-  return <section className="bbae-empty" aria-busy={busy}><div className="bbae-empty-icon">{busy ? <span className="bbae-spinner" /> : <Icon name="Smartphone" aria-hidden />}</div>{children}</section>;
+  return <section className="bbae-empty" aria-busy={busy}><div className="bbae-empty-icon">{busy ? <span className="bbae-spinner" /> : <Glyph name="smartphone" />}</div>{children}</section>;
 }
 
 /** Environment readiness: the plugin checks the Android setup but never installs or changes it. */
@@ -392,7 +504,7 @@ function Checks({ state, t }: { state: HostState; t: (key: string, values?: Reco
       <ul>
         {state.checks.map(check => (
           <li key={check.id} className={check.ok ? 'ok' : 'fail'}>
-            <Icon name={check.ok ? 'CircleCheck' : 'CircleX'} aria-hidden />
+            <Glyph name={check.ok ? 'check' : 'fail'} />
             <div><strong>{t(`check_${check.id}`)}</strong>{!check.ok && <p>{t(check.id === 'accel' ? `hint_accel_${state.platform === 'win32' ? 'win' : 'unix'}` : `hint_${check.id}`)}</p>}
               {check.detail && <code>{check.detail}</code>}</div>
           </li>
@@ -402,7 +514,6 @@ function Checks({ state, t }: { state: HostState; t: (key: string, values?: Reco
   );
 }
 
-/** BB has no built-in camera or Android back glyph; both follow the host icon size and colour. */
 const IPV4 = /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
 
 /** Settings: the LAN / VPN address list, one row per Android host. Rows read as text until edited. */
@@ -453,12 +564,6 @@ function Addresses() {
   );
 }
 
-const glyph = (path: string) => ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={path} />
-  </svg>
-);
-
 function FullEmulator() {
   return <Emulator />;
 }
@@ -475,8 +580,6 @@ const THREAD_EMULATOR_TAB = {
 };
 
 export default definePluginApp(app => {
-  app.experimental_icons.register({ name: 'android-emulator/camera', component: glyph('M4 8h3l2-3h6l2 3h3v11H4z M12 10.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6z') });
-  app.experimental_icons.register({ name: 'android-emulator/back', component: glyph('M17 5v14L6 12z') });
   app.slots.experimental_tab({
     context: { kind: 'thread' },
     availability: 'action',

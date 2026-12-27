@@ -85,7 +85,12 @@ export const messages = {
     "notEmulator": "Only emulators can be turned off here.",
     "portBusy": "The viewer port is busy on the Android host. Change the port in settings.",
     "chooseAddress": "The Android host has several LAN/VPN addresses. Add one of them to the list in settings:",
-    "hostOffline": "The host is offline. Turn it on or choose another host:"
+    "hostOffline": "The host is offline. Turn it on or choose another host:",
+    "notifications": "Notifications",
+    "volDown": "Volume down",
+    "volUp": "Volume up",
+    "power": "Power",
+    "screenshotSaved": "Screenshot saved."
   },
   "ru": {
     "connecting": "Подключение…",
@@ -157,7 +162,12 @@ export const messages = {
     "notEmulator": "Отсюда можно выключать только эмуляторы.",
     "portBusy": "Порт просмотра на Android-хосте занят. Смените порт в настройках.",
     "chooseAddress": "У Android-хоста несколько адресов LAN/VPN. Добавьте один из них в список в настройках:",
-    "hostOffline": "Хост не в сети. Включите его или выберите другой хост:"
+    "hostOffline": "Хост не в сети. Включите его или выберите другой хост:",
+    "notifications": "Уведомления",
+    "volDown": "Тише",
+    "volUp": "Громче",
+    "power": "Питание",
+    "screenshotSaved": "Скриншот сохранён."
   },
   "de": {
     "connecting": "Verbindung wird hergestellt…",
@@ -229,7 +239,12 @@ export const messages = {
     "notEmulator": "Hier können nur Emulatoren ausgeschaltet werden.",
     "portBusy": "Der Anzeige-Port auf dem Android-Host ist belegt. Ändern Sie den Port in den Einstellungen.",
     "chooseAddress": "Der Android-Host hat mehrere LAN/VPN-Adressen. Fügen Sie eine davon in den Einstellungen zur Liste hinzu:",
-    "hostOffline": "Der Host ist offline. Schalten Sie ihn ein oder wählen Sie einen anderen Host:"
+    "hostOffline": "Der Host ist offline. Schalten Sie ihn ein oder wählen Sie einen anderen Host:",
+    "notifications": "Benachrichtigungen",
+    "volDown": "Leiser",
+    "volUp": "Lauter",
+    "power": "Ein/Aus",
+    "screenshotSaved": "Screenshot gespeichert."
   },
   "fr": {
     "connecting": "Connexion…",
@@ -301,7 +316,12 @@ export const messages = {
     "notEmulator": "Seuls les émulateurs peuvent être éteints ici.",
     "portBusy": "Le port d’affichage est occupé sur l’hôte Android. Changez le port dans les paramètres.",
     "chooseAddress": "L’hôte Android a plusieurs adresses LAN/VPN. Ajoutez-en une à la liste dans les paramètres :",
-    "hostOffline": "L’hôte est hors ligne. Allumez-le ou choisissez un autre hôte :"
+    "hostOffline": "L’hôte est hors ligne. Allumez-le ou choisissez un autre hôte :",
+    "notifications": "Notifications",
+    "volDown": "Baisser le volume",
+    "volUp": "Monter le volume",
+    "power": "Alimentation",
+    "screenshotSaved": "Capture enregistrée."
   },
   "es": {
     "connecting": "Conectando…",
@@ -373,7 +393,12 @@ export const messages = {
     "notEmulator": "Aquí solo se pueden apagar emuladores.",
     "portBusy": "El puerto del visor está ocupado en el host Android. Cambia el puerto en la configuración.",
     "chooseAddress": "El host Android tiene varias direcciones LAN/VPN. Añade una de ellas a la lista en la configuración:",
-    "hostOffline": "El host está sin conexión. Enciéndelo o elige otro host:"
+    "hostOffline": "El host está sin conexión. Enciéndelo o elige otro host:",
+    "notifications": "Notificaciones",
+    "volDown": "Bajar volumen",
+    "volUp": "Subir volumen",
+    "power": "Encendido",
+    "screenshotSaved": "Captura guardada."
   },
   "pt": {
     "connecting": "A ligar…",
@@ -445,7 +470,12 @@ export const messages = {
     "notEmulator": "Aqui só é possível desligar emuladores.",
     "portBusy": "A porta do visualizador está ocupada no host Android. Altere a porta nas configurações.",
     "chooseAddress": "O host Android tem vários endereços LAN/VPN. Adicione um deles à lista nas configurações:",
-    "hostOffline": "O host está offline. Ligue-o ou escolha outro host:"
+    "hostOffline": "O host está offline. Ligue-o ou escolha outro host:",
+    "notifications": "Notificações",
+    "volDown": "Diminuir volume",
+    "volUp": "Aumentar volume",
+    "power": "Energia",
+    "screenshotSaved": "Captura salva."
   },
   "it": {
     "connecting": "Connessione…",
@@ -517,7 +547,12 @@ export const messages = {
     "notEmulator": "Qui si possono spegnere solo gli emulatori.",
     "portBusy": "La porta del visualizzatore è occupata sull’host Android. Cambia la porta nelle impostazioni.",
     "chooseAddress": "L’host Android ha più indirizzi LAN/VPN. Aggiungine uno all’elenco nelle impostazioni:",
-    "hostOffline": "L’host è offline. Accendilo o scegli un altro host:"
+    "hostOffline": "L’host è offline. Accendilo o scegli un altro host:",
+    "notifications": "Notifiche",
+    "volDown": "Abbassa volume",
+    "volUp": "Alza volume",
+    "power": "Accensione",
+    "screenshotSaved": "Screenshot salvato."
   },
   "pl": {
     "connecting": "Łączenie…",
@@ -589,7 +624,12 @@ export const messages = {
     "notEmulator": "Tutaj można wyłączać tylko emulatory.",
     "portBusy": "Port podglądu na hoście Android jest zajęty. Zmień port w ustawieniach.",
     "chooseAddress": "Host Android ma kilka adresów LAN/VPN. Dodaj jeden z nich do listy w ustawieniach:",
-    "hostOffline": "Host jest offline. Włącz go lub wybierz inny host:"
+    "hostOffline": "Host jest offline. Włącz go lub wybierz inny host:",
+    "notifications": "Powiadomienia",
+    "volDown": "Ciszej",
+    "volUp": "Głośniej",
+    "power": "Zasilanie",
+    "screenshotSaved": "Zrzut ekranu zapisany."
   },
   "uk": {
     "connecting": "Підключення…",
@@ -661,7 +701,12 @@ export const messages = {
     "notEmulator": "Звідси можна вимикати лише емулятори.",
     "portBusy": "Порт перегляду на Android-хості зайнятий. Змініть порт у налаштуваннях.",
     "chooseAddress": "Android-хост має кілька адрес LAN/VPN. Додайте одну з них до списку в налаштуваннях:",
-    "hostOffline": "Хост не в мережі. Увімкніть його або виберіть інший хост:"
+    "hostOffline": "Хост не в мережі. Увімкніть його або виберіть інший хост:",
+    "notifications": "Сповіщення",
+    "volDown": "Тихіше",
+    "volUp": "Гучніше",
+    "power": "Живлення",
+    "screenshotSaved": "Знімок збережено."
   },
   "tr": {
     "connecting": "Bağlanıyor…",
@@ -733,7 +778,12 @@ export const messages = {
     "notEmulator": "Burada yalnızca emülatörler kapatılabilir.",
     "portBusy": "Android ana makinesinde görüntüleyici bağlantı noktası meşgul. Ayarlardan bağlantı noktasını değiştirin.",
     "chooseAddress": "Android ana makinesinin birden çok LAN/VPN adresi var. Ayarlardaki listeye birini ekleyin:",
-    "hostOffline": "Ana makine çevrimdışı. Açın veya başka bir ana makine seçin:"
+    "hostOffline": "Ana makine çevrimdışı. Açın veya başka bir ana makine seçin:",
+    "notifications": "Bildirimler",
+    "volDown": "Sesi kıs",
+    "volUp": "Sesi aç",
+    "power": "Güç",
+    "screenshotSaved": "Ekran görüntüsü kaydedildi."
   },
   "ja": {
     "connecting": "接続中…",
@@ -805,7 +855,12 @@ export const messages = {
     "notEmulator": "ここで電源を切れるのはエミュレーターのみです。",
     "portBusy": "Android ホストの表示用ポートが使用中です。設定でポートを変更してください。",
     "chooseAddress": "Android ホストに複数の LAN/VPN アドレスがあります。設定のリストにいずれかを追加してください:",
-    "hostOffline": "ホストがオフラインです。起動するか、別のホストを選んでください:"
+    "hostOffline": "ホストがオフラインです。起動するか、別のホストを選んでください:",
+    "notifications": "通知",
+    "volDown": "音量を下げる",
+    "volUp": "音量を上げる",
+    "power": "電源",
+    "screenshotSaved": "スクリーンショットを保存しました。"
   },
   "zh": {
     "connecting": "正在连接…",
@@ -877,7 +932,12 @@ export const messages = {
     "notEmulator": "此处只能关闭模拟器。",
     "portBusy": "Android 主机上的查看端口已被占用。请在设置中更改端口。",
     "chooseAddress": "Android 主机有多个 LAN/VPN 地址。请在设置的列表中添加其中一个：",
-    "hostOffline": "主机离线。请开启它或选择其他主机："
+    "hostOffline": "主机离线。请开启它或选择其他主机：",
+    "notifications": "通知栏",
+    "volDown": "降低音量",
+    "volUp": "提高音量",
+    "power": "电源",
+    "screenshotSaved": "截图已保存。"
   }
 };
 

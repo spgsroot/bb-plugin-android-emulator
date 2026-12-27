@@ -237,7 +237,7 @@ export default async function plugin(bb: BbPluginApi) {
         return done(null, input.options.json, `Stopped ${input.positionals.serial}`);
       } }),
     key: cliCommand({ summary: 'Press an Android system button',
-      options: { key: { type: 'enum', values: keyName.options, required: true, description: 'back, home or recent' }, serial: serialOption, host: hostOption, json },
+      options: { key: { type: 'enum', values: keyName.options, required: true, description: 'back, home, recent, power, volUp or volDown' }, serial: serialOption, host: hostOption, json },
       run: async (input, ctx) => {
         const hostId = await resolveHost(input.options.host);
         const serial = await activeSerial(hostId, input.options.serial);

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 export const serial = z.string().regex(/^[\w.:-]{1,64}$/);
 export const avdName = z.string().regex(/^[\w.-]{1,200}$/);
-export const keyName = z.enum(['back', 'home', 'recent']);
+export const keyName = z.enum(['back', 'home', 'recent', 'power', 'volUp', 'volDown']);
 export const transport = z.enum(['bb', 'network']);
 const pasteText = z.string().min(1).max(65536);
 const origin = z.url().refine(value => new URL(value).origin === value, 'Expected an origin');
@@ -78,5 +78,6 @@ export const viewerMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('text'), text: z.string().min(1).max(300) }).strict(),
   z.object({ t: z.literal('paste'), text: pasteText }).strict(),
   z.object({ t: z.literal('rotate') }).strict(),
+  z.object({ t: z.literal('notifications') }).strict(),
 ]);
 export type ViewerMessage = z.infer<typeof viewerMessage>;

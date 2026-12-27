@@ -7,11 +7,11 @@ import { AdbScrcpyClient, AdbScrcpyOptions3_3_3 } from '@yume-chan/adb-scrcpy';
 import { type AndroidKeyCode, type AndroidKeyEventMeta } from '@yume-chan/scrcpy';
 import { ReadableStream, WritableStream } from '@yume-chan/stream-extra';
 import { viewerMessage, type Listen, type ViewerMessage } from '../contract.js';
-import { AndroidError, startAdbServer } from './android.js';
+import { AndroidError, rotate as rotateDeviceAdb, startAdbServer } from './android.js';
 import { SCRCPY_SERVER_BASE64, SCRCPY_SERVER_SHA256 } from './scrcpy-server.js';
 import { ViewerTokens } from './tokens.js';
 
-const KEYCODES = { back: 4, home: 3, recent: 187 } as const;
+const KEYCODES = { back: 4, home: 3, recent: 187, power: 26, volUp: 24, volDown: 25 } as const;
 const TOKEN_TTL_MS = 60_000;
 /** A viewer that falls this far behind skips to the next keyframe instead of buffering. */
 const MAX_BUFFERED = 2_000_000;
@@ -40,6 +40,7 @@ export class DeviceSession {
   private lagging = new WeakSet<WebSocket>();
   private config: Uint8Array | null = null;
   private clipboard = '';
+  private notificationsOpen = false;
   closed = false;
 
   get viewerCount() { return this.viewers.size; }
@@ -138,17 +139,34 @@ export class DeviceSession {
   async handle(message: ViewerMessage) {
     const c = this.controller;
     switch (message.t) {
-      case 'touch':
-        return c.injectTouch({ action: message.action, pointerId: -2n, pointerX: message.x, pointerY: message.y,
+      case 'touch': {
+        const x = Math.max(0, Math.min(message.w - 1, message.x));
+        const y = Math.max(0, Math.min(message.h - 1, message.y));
+        return c.injectTouch({ action: message.action, pointerId: -2n, pointerX: x, pointerY: y,
           videoWidth: message.w, videoHeight: message.h, pressure: message.action === 1 ? 0 : 1, actionButton: 0, buttons: 0 });
-      case 'scroll':
-        return c.injectScroll({ pointerX: message.x, pointerY: message.y, videoWidth: message.w, videoHeight: message.h,
+      }
+      case 'scroll': {
+        const x = Math.max(0, Math.min(message.w - 1, message.x));
+        const y = Math.max(0, Math.min(message.h - 1, message.y));
+        return c.injectScroll({ pointerX: x, pointerY: y, videoWidth: message.w, videoHeight: message.h,
           scrollX: message.dx, scrollY: message.dy, buttons: 0 });
-      case 'key': return this.key(KEYCODES[message.key], 0);
+      }
+      case 'key':
+        if (message.key === 'back' || message.key === 'home') this.notificationsOpen = false;
+        return this.key(KEYCODES[message.key], 0);
       case 'code': return this.key(message.code, message.meta);
       case 'text': return c.injectText(message.text);
       case 'paste': return this.paste(message.text);
-      case 'rotate': return c.rotateDevice();
+      case 'rotate': {
+        const rotated = await rotateDeviceAdb(this.serial).catch(() => false);
+        if (!rotated) await c.rotateDevice();
+        return;
+      }
+      case 'notifications': {
+        const next = !this.notificationsOpen;
+        this.notificationsOpen = next;
+        return next ? c.expandNotificationPanel() : c.collapseNotificationPanel();
+      }
     }
   }
 

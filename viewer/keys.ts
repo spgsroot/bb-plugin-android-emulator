@@ -15,14 +15,27 @@ const PRINTABLE_ASCII = /^[\x20-\x7e]+$/;
  * Returns null for keys the viewer leaves to the browser.
  */
 export function keyMessage(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'isComposing'>): ViewerMessage | null {
-  if (event.isComposing || event.metaKey) return null;
+  if (event.isComposing) return null;
+  if (event.altKey && !event.ctrlKey && !event.metaKey) {
+    switch (event.key.toLowerCase()) {
+      case 'arrowleft':
+      case 'b': return { t: 'key', key: 'back' };
+      case 'h': return { t: 'key', key: 'home' };
+      case 'r': return { t: 'key', key: 'recent' };
+      case 'o': return { t: 'rotate' };
+      case 'n': return { t: 'notifications' };
+    }
+  }
+  const mod = (event.ctrlKey || event.metaKey) && !event.altKey;
+  if (mod) {
+    // Ctrl/Cmd+A/C/X/Z reach Android; Ctrl/Cmd+V stays with the browser so its paste event carries computer text.
+    const letter = /^[acxz]$/i.test(event.key) ? event.key.toUpperCase().charCodeAt(0) - 65 + 29 : null;
+    if (letter !== null) return { t: 'code', code: letter, meta: META_CTRL };
+  }
+  if (event.metaKey) return null;
   const code = SPECIAL[event.key];
   if (code !== undefined) return { t: 'code', code, meta: (event.shiftKey ? META_SHIFT : 0) | (event.ctrlKey ? META_CTRL : 0) };
-  if (event.ctrlKey && !event.altKey) {
-    // Ctrl+A/C/X/Z reach Android; Ctrl+V stays with the browser so its paste event carries computer text.
-    const letter = /^[acxz]$/i.test(event.key) ? event.key.toUpperCase().charCodeAt(0) - 65 + 29 : null;
-    return letter === null ? null : { t: 'code', code: letter, meta: META_CTRL };
-  }
+  if (event.ctrlKey || event.altKey) return null;
   if ([...event.key].length !== 1) return null;
   return PRINTABLE_ASCII.test(event.key) ? { t: 'text', text: event.key } : { t: 'paste', text: event.key };
 }

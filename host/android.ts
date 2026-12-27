@@ -156,3 +156,14 @@ export async function stop(serial: string): Promise<void> {
   const result = await run(await adbPath(), ['-s', serial, 'emu', 'kill'], 10000);
   if (result.code !== 0) throw new AndroidError('commandFailed');
 }
+
+/** Toggle portrait (0) <-> landscape (1) via window manager so rotation works reliably on emulators. */
+export async function rotate(serial: string): Promise<boolean> {
+  const adb = await adbPath();
+  const dump = await run(adb, ['-s', serial, 'shell', 'dumpsys', 'window'], 5000);
+  const match = dump.code === 0 ? dump.stdout.match(/mCurrentRotation=ROTATION_(\d+)/) : null;
+  const landscape = match?.[1] === '90' || match?.[1] === '270';
+  const next = landscape ? '0' : '1';
+  const locked = await run(adb, ['-s', serial, 'shell', 'wm', 'user-rotation', 'lock', next], 5000);
+  return locked.code === 0;
+}
